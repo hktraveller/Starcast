@@ -1,0 +1,100 @@
+name: Build Starcast Android APK
+
+on:
+  push:
+    branches:
+      - main
+      - master
+  workflow_dispatch:
+    inputs:
+      build_type:
+        description: "編譯模式（debug 可直接安裝到手機；release 需設定簽章 Secrets）"
+        required: true
+        default: "debug"
+        type: choice
+        options:
+          - debug
+          - release
+
+permissions:
+  contents: read
+
+jobs:
+  build-apk:
+    name: Build Starcast APK
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Accept Android SDK licenses
+        run: |
+          SDKMANAGER="${ANDROID_HOME:-$ANDROID_SDK_ROOT}/cmdline-tools/latest/bin/sdkmanager"
+          if [ -x "$SDKMANAGER" ]; then
+            yes | "$SDKMANAGER" --licenses > /dev/null 2>&1 || true
+          fi
+
+      - name: Set up Gradle 8.14.3
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.14.3"
+
+      - name: Build Android APK
+        env:
+          BUILD_TYPE: ${{ inputs.build_type || 'debug' }}
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          RELEASE_STORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          RELEASE_KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          RELEASE_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          if [ -f "./gradlew" ]; then
+            chmod +x ./gradlew
+            GRADLE_CMD="./gradlew"
+          else
+            GRADLE_CMD="gradle"
+          fi
+
+          mkdir -p dist
+          if [ "$BUILD_TYPE" = "release" ]; then
+            if [ -n "$KEYSTORE_BASE64" ]; then
+              printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/release.keystore"
+              export RELEASE_STORE_FILE="$RUNNER_TEMP/release.keystore"
+            fi
+            $GRADLE_CMD assembleRelease --no-daemon --stacktrace
+            if [ -f "app/build/outputs/apk/release/app-release.apk" ]; then
+              cp app/build/outputs/apk/release/app-release.apk dist/Starcast-release.apk
+            else
+              cp app/build/outputs/apk/release/app-release-unsigned.apk dist/Starcast-release-unsigned.apk
+            fi
+          else
+            $GRADLE_CMD assembleDebug --no-daemon --stacktrace
+            cp app/build/outputs/apk/debug/app-debug.apk dist/Starcast-debug.apk
+          fi
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Starcast-APK-${{ inputs.build_type || 'debug' }}-${{ github.run_number }}
+          path: dist/*.apk
+          retention-days: 30
+          if-no-files-found: error
+
+      - name: Write build summary
+        run: |
+          {
+            echo "### Starcast APK 編譯完成"
+            echo ""
+            for f in dist/*.apk; do
+              SIZE=$(du -h "$f" | cut -f1)
+              echo "- 檔案：\`$(basename "$f")\`（大小：$SIZE）"
+            done
+            echo ""
+            echo "請至本頁下方 **Artifacts** 區塊下載壓縮檔並解壓取得 \`.apk\` 安裝檔。"
+          } >> "$GITHUB_STEP_SUMMARY"
