@@ -1,0 +1,1219 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<title>Starcast · 離線星座運程</title>
+<style>
+  :root {
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+    --bg: #0b1021;
+    --bg-card: #131b35;
+    --bg-input: #0e152b;
+    --border: rgba(229, 192, 123, 0.24);
+    --border-strong: rgba(229, 192, 123, 0.55);
+    --gold: #e5c07b;
+    --gold-light: #f6e2b3;
+    --text: #eef1f8;
+    --muted: #9aa7c7;
+    --accent: #7aa2f7;
+    --fire: #f7768e;
+    --earth: #9ece6a;
+    --air: #7dcfff;
+    --water: #bb9af7;
+    --radius: 16px;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0;
+    background: radial-gradient(circle at 20% 0%, #1b2750 0%, #0b1021 55%, #070a15 100%);
+    color: var(--text);
+    font-family: "Noto Sans CJK TC", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif;
+    min-height: 100vh;
+    line-height: 1.6;
+  }
+  body {
+    padding-top: calc(var(--safe-top) + 14px);
+    padding-bottom: calc(var(--safe-bottom) + 36px);
+    padding-left: 14px;
+    padding-right: 14px;
+  }
+  .container { max-width: 820px; margin: 0 auto; }
+
+  /* Header */
+  header {
+    text-align: center;
+    padding: 12px 6px 20px;
+  }
+  .brand-row {
+    display: inline-flex; align-items: center; gap: 10px;
+  }
+  .star-mark {
+    width: 30px; height: 30px; display: inline-block;
+  }
+  h1 {
+    margin: 0;
+    font-size: 28px;
+    letter-spacing: 2px;
+    color: var(--gold-light);
+    font-weight: 800;
+  }
+  .subtitle {
+    margin: 6px 0 0;
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .offline-pill {
+    display: inline-block;
+    margin-top: 8px;
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: 11px;
+    color: #9ece6a;
+    border: 1px solid rgba(158, 206, 106, 0.35);
+    background: rgba(158, 206, 106, 0.08);
+  }
+
+  /* Card */
+  .card {
+    background: rgba(19, 27, 53, 0.92);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 18px;
+    margin-bottom: 16px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+  }
+  .card-title {
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--gold);
+    margin: 0 0 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  /* Form */
+  .grid-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+  @media (max-width: 540px) {
+    .grid-2 { grid-template-columns: 1fr; }
+  }
+  label {
+    display: block;
+    font-size: 12px;
+    color: var(--muted);
+    margin-bottom: 5px;
+  }
+  input, select {
+    width: 100%;
+    padding: 11px 12px;
+    border-radius: 10px;
+    border: 1px solid rgba(255,255,255,0.14);
+    background: var(--bg-input);
+    color: var(--text);
+    font-size: 14px;
+    outline: none;
+  }
+  input:focus, select:focus {
+    border-color: var(--gold);
+  }
+  .city-presets, .chip-group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 8px;
+  }
+  .chip {
+    padding: 6px 12px;
+    border-radius: 999px;
+    font-size: 12px;
+    border: 1px solid rgba(255,255,255,0.16);
+    background: rgba(255,255,255,0.04);
+    color: var(--muted);
+    cursor: pointer;
+    user-select: none;
+    transition: 0.15s;
+  }
+  .chip.active {
+    background: rgba(229, 192, 123, 0.2);
+    border-color: var(--gold);
+    color: var(--gold-light);
+    font-weight: 700;
+  }
+  .hint {
+    font-size: 12px;
+    color: var(--muted);
+    margin: 10px 0 0;
+  }
+
+  /* Buttons */
+  .btn-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 16px;
+  }
+  .btn {
+    flex: 1;
+    min-width: 130px;
+    padding: 12px 16px;
+    border-radius: 12px;
+    border: none;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: opacity 0.15s, transform 0.1s;
+  }
+  .btn:active { transform: scale(0.98); }
+  .btn-primary {
+    background: linear-gradient(135deg, #e5c07b 0%, #c69749 100%);
+    color: #0b1021;
+  }
+  .btn-secondary {
+    background: rgba(255,255,255,0.08);
+    color: var(--text);
+    border: 1px solid rgba(255,255,255,0.16);
+  }
+  .btn-sm {
+    flex: none;
+    min-width: auto;
+    padding: 8px 13px;
+    font-size: 12px;
+    border-radius: 10px;
+  }
+
+  /* Tabs */
+  .tabs {
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    padding-bottom: 4px;
+    margin-bottom: 14px;
+  }
+  .tab {
+    flex: 1;
+    min-width: 82px;
+    text-align: center;
+    padding: 9px 10px;
+    border-radius: 10px;
+    background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(255,255,255,0.1);
+    color: var(--muted);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .tab.active {
+    background: rgba(229, 192, 123, 0.22);
+    border-color: var(--gold);
+    color: var(--gold-light);
+  }
+
+  /* Profile Summary */
+  .profile-banner {
+    background: linear-gradient(135deg, rgba(229,192,123,0.15), rgba(122,162,247,0.1));
+    border: 1px solid var(--border-strong);
+    border-radius: 14px;
+    padding: 14px 16px;
+    margin-bottom: 14px;
+  }
+  .profile-sign {
+    font-size: 20px;
+    font-weight: 800;
+    color: var(--gold-light);
+  }
+  .profile-meta {
+    margin-top: 6px;
+    font-size: 13px;
+    color: var(--muted);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  /* Reading Cards */
+  .reading-card {
+    background: rgba(14, 21, 43, 0.85);
+    border: 1px solid rgba(255,255,255,0.09);
+    border-radius: 12px;
+    padding: 14px;
+    margin-bottom: 10px;
+  }
+  .reading-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 6px;
+  }
+  .reading-cat {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--gold);
+  }
+  .score-badge {
+    font-size: 12px;
+    font-weight: 700;
+    padding: 2px 9px;
+    border-radius: 999px;
+    background: rgba(229, 192, 123, 0.16);
+    color: var(--gold-light);
+  }
+  .score-bar {
+    height: 6px;
+    border-radius: 999px;
+    background: rgba(255,255,255,0.08);
+    overflow: hidden;
+    margin-bottom: 8px;
+  }
+  .score-fill {
+    height: 100%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #7aa2f7, #e5c07b);
+  }
+  .reading-text {
+    font-size: 14px;
+    color: #dde3f3;
+    margin: 0;
+  }
+
+  .lucky-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-top: 12px;
+  }
+  .lucky-box {
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 10px;
+    padding: 10px 8px;
+    text-align: center;
+  }
+  .lucky-label { font-size: 11px; color: var(--muted); }
+  .lucky-val { font-size: 14px; font-weight: 700; color: var(--gold-light); margin-top: 3px; }
+
+  /* 12 Signs Grid */
+  .zodiac-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(235px, 1fr));
+    gap: 12px;
+  }
+  .zodiac-card {
+    background: rgba(14, 21, 43, 0.9);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 12px;
+    padding: 14px;
+  }
+  .zodiac-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 6px;
+  }
+  .zodiac-name {
+    font-size: 16px;
+    font-weight: 800;
+    color: var(--gold-light);
+  }
+  .elem-tag {
+    font-size: 11px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-weight: 700;
+  }
+  .elem-火 { background: rgba(247,118,142,0.18); color: var(--fire); }
+  .elem-土 { background: rgba(158,206,106,0.18); color: var(--earth); }
+  .elem-風 { background: rgba(125,207,255,0.18); color: var(--air); }
+  .elem-水 { background: rgba(187,154,247,0.18); color: var(--water); }
+
+  /* Export Bar */
+  .export-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding-top: 12px;
+    border-top: 1px solid rgba(255,255,255,0.08);
+    margin-top: 14px;
+  }
+  .toast {
+    position: fixed;
+    left: 50%;
+    bottom: calc(var(--safe-bottom) + 20px);
+    transform: translateX(-50%);
+    background: #1d294d;
+    border: 1px solid var(--gold);
+    color: var(--gold-light);
+    padding: 10px 18px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 600;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.45);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.25s;
+    z-index: 99;
+    white-space: nowrap;
+  }
+  .toast.show { opacity: 1; }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <div class="brand-row">
+      <svg class="star-mark" viewBox="0 0 64 64" fill="none">
+        <path d="M32 4 L38 26 L60 32 L38 38 L32 60 L26 38 L4 32 L26 26 Z" fill="#E5C07B"/>
+        <circle cx="32" cy="32" r="5" fill="#FFF4D6"/>
+      </svg>
+      <h1>STARCAST</h1>
+    </div>
+    <p class="subtitle">個人星盤與十二星座運程占卜 · 全離線本機推算</p>
+    <span class="offline-pill">● 100% 離線運作 · 無需連線</span>
+  </header>
+
+  <section class="card">
+    <div class="card-title">
+      <span>星盤參數設定（全項選填）</span>
+      <button type="button" class="btn btn-secondary btn-sm" id="btnClear">清空看十二星座</button>
+    </div>
+
+    <div class="grid-2">
+      <div>
+        <label for="gender">性別</label>
+        <select id="gender">
+          <option value="">不指定</option>
+          <option value="男">男</option>
+          <option value="女">女</option>
+          <option value="非二元">非二元 / 其他</option>
+        </select>
+      </div>
+      <div>
+        <label for="birthDate">西曆出生日期</label>
+        <input type="date" id="birthDate" />
+      </div>
+      <div>
+        <label for="birthTime">出生時間（可推算近似上升星座）</label>
+        <input type="time" id="birthTime" />
+      </div>
+      <div>
+        <label for="birthCity">出生地點</label>
+        <input type="text" id="birthCity" placeholder="例如：香港、台北、東京" />
+      </div>
+    </div>
+
+    <div class="city-presets" id="cityPresets">
+      <span class="chip" data-city="香港">香港</span>
+      <span class="chip" data-city="台北">台北</span>
+      <span class="chip" data-city="東京">東京</span>
+      <span class="chip" data-city="新加坡">新加坡</span>
+      <span class="chip" data-city="倫敦">倫敦</span>
+      <span class="chip" data-city="紐約">紐約</span>
+    </div>
+
+    <div style="margin-top: 14px;">
+      <label>關注範疇（可複選，不選即輸出全部）</label>
+      <div class="chip-group" id="catChips">
+        <span class="chip" data-cat="整體">整體</span>
+        <span class="chip" data-cat="愛情">愛情</span>
+        <span class="chip" data-cat="事業">事業</span>
+        <span class="chip" data-cat="財運">財運</span>
+        <span class="chip" data-cat="健康">健康</span>
+      </div>
+    </div>
+
+    <p class="hint">若不輸入出生日期，Starcast 會直接輸出十二星座的未來一周、一月及一年運程。</p>
+
+    <div class="btn-row">
+      <button type="button" class="btn btn-primary" id="btnCast">開始星象推算</button>
+    </div>
+  </section>
+
+  <section class="card hidden" id="resultSection">
+    <div class="card-title">
+      <span id="resultTitle">運程結果</span>
+      <span id="todayLabel" style="font-size:12px;color:var(--muted);font-weight:400;"></span>
+    </div>
+
+    <div id="profileBanner" class="profile-banner hidden"></div>
+
+    <div class="tabs" id="periodTabs"></div>
+
+    <div class="chip-group hidden" id="elementFilter" style="margin-bottom:12px;">
+      <span class="chip active" data-elem="全部">全部元素</span>
+      <span class="chip" data-elem="火">火象</span>
+      <span class="chip" data-elem="土">土象</span>
+      <span class="chip" data-elem="風">風象</span>
+      <span class="chip" data-elem="水">水象</span>
+    </div>
+
+    <div id="readingOutput"></div>
+
+    <div class="export-bar">
+      <button type="button" class="btn btn-secondary btn-sm" id="btnJpgCurrent">下載 JPG（目前分頁）</button>
+      <button type="button" class="btn btn-secondary btn-sm" id="btnJpgAll">下載 JPG（完整報告）</button>
+      <button type="button" class="btn btn-primary btn-sm" id="btnPdfCurrent">下載 PDF（目前分頁）</button>
+      <button type="button" class="btn btn-primary btn-sm" id="btnPdfAll">下載 PDF（完整報告）</button>
+      <button type="button" class="btn btn-secondary btn-sm hidden" id="btnSharePdf">系統分享 PDF</button>
+    </div>
+  </section>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function() {
+  const ZODIAC = [
+    { name: "白羊座", en: "Aries", sym: "♈", elem: "火", ruler: "火星", start: [3, 21], end: [4, 19] },
+    { name: "金牛座", en: "Taurus", sym: "♉", elem: "土", ruler: "金星", start: [4, 20], end: [5, 20] },
+    { name: "雙子座", en: "Gemini", sym: "♊", elem: "風", ruler: "水星", start: [5, 21], end: [6, 21] },
+    { name: "巨蟹座", en: "Cancer", sym: "♋", elem: "水", ruler: "月亮", start: [6, 22], end: [7, 22] },
+    { name: "獅子座", en: "Leo", sym: "♌", elem: "火", ruler: "太陽", start: [7, 23], end: [8, 22] },
+    { name: "處女座", en: "Virgo", sym: "♍", elem: "土", ruler: "水星", start: [8, 23], end: [9, 22] },
+    { name: "天秤座", en: "Libra", sym: "♎", elem: "風", ruler: "金星", start: [9, 23], end: [10, 23] },
+    { name: "天蠍座", en: "Scorpio", sym: "♏", elem: "水", ruler: "冥王星", start: [10, 24], end: [11, 22] },
+    { name: "射手座", en: "Sagittarius", sym: "♐", elem: "火", ruler: "木星", start: [11, 23], end: [12, 21] },
+    { name: "摩羯座", en: "Capricorn", sym: "♑", elem: "土", ruler: "土星", start: [12, 22], end: [1, 19] },
+    { name: "水瓶座", en: "Aquarius", sym: "♒", elem: "風", ruler: "天王星", start: [1, 20], end: [2, 18] },
+    { name: "雙魚座", en: "Pisces", sym: "♓", elem: "水", ruler: "海王星", start: [2, 19], end: [3, 20] }
+  ];
+
+  const CITY_LON = {
+    "香港": 114.17, "台北": 121.56, "台中": 120.67, "高雄": 120.30,
+    "東京": 139.69, "大阪": 135.50, "新加坡": 103.82, "吉隆坡": 101.69,
+    "上海": 121.47, "北京": 116.40, "澳門": 113.54, "首爾": 126.98,
+    "倫敦": -0.12, "紐約": -74.01, "溫哥華": -123.12, "雪梨": 151.21
+  };
+
+  const ALL_CATS = ["整體", "愛情", "事業", "財運", "健康"];
+  const LUCKY_COLORS = ["星夜藍", "琥珀金", "月光銀", "松石綠", "緋紅", "紫水晶", "象牙白", "暖銅色"];
+  const LUCKY_DIRS = ["正東", "東南", "正南", "西南", "正西", "西北", "正北", "東北"];
+
+  const TEMPLATES = {
+    "整體": [
+      "星象能量偏向務實推進，先收斂手邊最關鍵的一兩件事，效率會明顯高於多線並行。",
+      "直覺與理性達到不錯的平衡，適合重新檢視長期安排，把拖延已久的小決定一次拍板。",
+      "外在節奏略快，容易被臨時訊息打亂步調，預留緩衝時間能幫你穩住全局。",
+      "貴人運與資訊流通同步轉強，主動聯繫舊識或跨界交流，常能帶來意外的切入點。",
+      "這段時間重視內在整理，放慢腳步釐清優先次序，反而能避開無謂消耗。",
+      "行星相位帶來突破契機，只要不固守舊方法，嘗試小步迭代就會看到正向回饋。"
+    ],
+    "愛情": [
+      "單身者容易在日常興趣或學習場合遇到聊得來的對象；有伴者宜多安排輕鬆的共同活動。",
+      "溝通品質決定關係溫度，與其猜測對方心思，不如用溫和直接的方式說出真正需求。",
+      "情感節奏趨於平穩，適合談論務實的生活共識，把小默契累積成長期安全感。",
+      "魅力值提升，但切忌因一時情緒說重話，多留三秒傾聽能讓雙方更靠近。",
+      "過去未解的心結有機會浮上檯面，用成熟態度面對，反而能讓關係邁向更踏實的階段。",
+      "浪漫氣氛升溫，一場短途散步或共進晚餐就能重新點亮彼此的互動火花。"
+    ],
+    "事業": [
+      "專注力集中，適合處理高難度規劃或深度文件，把成果條理化呈現更容易獲得認可。",
+      "團隊協作出現新變數，先確認權責邊界與交付時間，能省下大量返工成本。",
+      "職場能見度提高，別低估自己的專業積累，適時在關鍵會議提出具體方案會加分。",
+      "短期進度可能受外部審批牽動，利用空檔補強工具技能或整理流程，後續會更有底氣。",
+      "跨部門或新客戶洽談進展順暢，保持彈性並記錄白紙黑字的細節最穩妥。",
+      "這段期間利於檢視職涯方向，盤點投入產出比，把精力轉向更具累積性的專案。"
+    ],
+    "財運": [
+      "正財表現穩健，偏財宜保守觀望，避免受短線消息牽動而衝動加碼。",
+      "現金流管理是關鍵，重新檢視固定訂閱與日常開支，能輕鬆省下一筆可觀預算。",
+      "適合研究長期配置與防禦型資產，分散風險比追逐高報酬更能守住成果。",
+      "容易出現人情往來或臨時採購支出，事前設好金額上限就不必事後懊惱。",
+      "過往耕耘的副業或長期投資有機會見到回報，記得保留一定比例的備用金。",
+      "消費前多比價與等待一天，能有效過濾不必要的衝動花費，財庫逐步回溫。"
+    ],
+    "健康": [
+      "留意肩頸緊繃與久坐疲勞，每隔一小時起身伸展五分鐘，精神狀態會立刻改善。",
+      "作息規律對免疫力影響最大，睡前減少藍光刺激，深層睡眠品質會明顯提升。",
+      "腸胃對生冷與重口味較敏感，飲食以溫熱清淡為主並補足水分最舒服。",
+      "體能恢復力不錯，適合安排中低強度有氧或快走，把累積的心理壓力流汗釋放。",
+      "注意用眼過度與午後專注力下滑，適時遠眺與短暫閉目養神能避免頭痛。",
+      "氣候變化期間注意保暖與呼吸節奏，保持穩定散步習慣有助身心平衡。"
+    ]
+  };
+
+  // Deterministic hash (FNV-1a 32-bit)
+  function hashStr(str) {
+    let h = 2166136261 >>> 0;
+    for (let i = 0; i < str.length; i++) {
+      h ^= str.charCodeAt(i);
+      h = Math.imul(h, 16777619) >>> 0;
+    }
+    return h >>> 0;
+  }
+
+  function seededFloat(seedStr) {
+    let x = hashStr(seedStr) || 1;
+    x ^= x << 13; x >>>= 0;
+    x ^= x >>> 17; x >>>= 0;
+    x ^= x << 5; x >>>= 0;
+    return (x >>> 0) / 4294967296;
+  }
+
+  function getSunSign(month, day) {
+    for (let i = 0; i < ZODIAC.length; i++) {
+      const z = ZODIAC[i];
+      const [sm, sd] = z.start;
+      const [em, ed] = z.end;
+      if (sm <= em) {
+        if ((month === sm && day >= sd) || (month === em && day <= ed)) return z;
+      } else {
+        if ((month === sm && day >= sd) || (month === em && day <= ed)) return z;
+      }
+    }
+    return ZODIAC[0];
+  }
+
+  function getApproxRising(sunSign, timeStr, cityStr) {
+    if (!timeStr) return null;
+    const parts = timeStr.split(":");
+    if (parts.length < 2) return null;
+    const hr = parseInt(parts[0], 10) + parseInt(parts[1], 10) / 60;
+    const sunIdx = ZODIAC.findIndex(z => z.name === sunSign.name);
+    // Approximate solar-time offset from sunrise (~6:00 AM) + rough city longitude nuance
+    let lonOffsetHr = 0;
+    const trimmed = (cityStr || "").trim();
+    if (trimmed && CITY_LON[trimmed] !== undefined) {
+      const stdMeridian = Math.round(CITY_LON[trimmed] / 15) * 15;
+      lonOffsetHr = (CITY_LON[trimmed] - stdMeridian) / 15;
+    }
+    const localSolar = ((hr + lonOffsetHr) % 24 + 24) % 24;
+    const shift = Math.floor(((localSolar - 6 + 24) % 24) / 2);
+    return ZODIAC[(sunIdx + shift) % 12];
+  }
+
+  function getDateKeys() {
+    const now = new Date();
+    const y = now.getFullYear();
+    const m = String(now.getMonth() + 1).padStart(2, "0");
+    const d = String(now.getDate()).padStart(2, "0");
+    // ISO week number approximation
+    const startOfYear = new Date(y, 0, 1);
+    const week = Math.ceil((((now - startOfYear) / 86400000) + startOfYear.getDay() + 1) / 7);
+    return {
+      display: `${y}-${m}-${d}`,
+      today: `${y}-${m}-${d}`,
+      week: `${y}-W${week}`,
+      month: `${y}-${m}`,
+      year: `${y}`
+    };
+  }
+
+  // State
+  let currentData = null;
+  let activePeriod = "";
+  let activeElem = "全部";
+
+  const $ = id => document.getElementById(id);
+
+  function showToast(msg) {
+    const t = $("toast");
+    t.textContent = msg;
+    t.classList.add("show");
+    setTimeout(() => t.classList.remove("show"), 2600);
+  }
+
+  function getSelectedCategories() {
+    const active = Array.from(document.querySelectorAll("#catChips .chip.active"))
+      .map(el => el.dataset.cat);
+    return active.length > 0 ? active : ALL_CATS.slice();
+  }
+
+  function buildReadingItem(seedBase, cat, periodLabel) {
+    const rScore = seededFloat(`${seedBase}|${cat}|score`);
+    const score = Math.round(62 + rScore * 35); // 62 - 97
+    const list = TEMPLATES[cat];
+    const idx1 = Math.floor(seededFloat(`${seedBase}|${cat}|t1`) * list.length);
+    let idx2 = Math.floor(seededFloat(`${seedBase}|${cat}|t2`) * list.length);
+    if (idx2 === idx1) idx2 = (idx1 + 1) % list.length;
+    const text = periodLabel === "未來一年"
+      ? `${list[idx1]} 放長至年度格局，${list[idx2]}`
+      : list[idx1];
+    return { cat, score, text };
+  }
+
+  function generatePersonal(profile, cats, keys) {
+    const [y, m, d] = profile.birthDate.split("-").map(Number);
+    const sun = getSunSign(m, d);
+    const rising = getApproxRising(sun, profile.birthTime, profile.birthCity);
+    const periods = [
+      { id: "today", label: "當天運程", key: keys.today },
+      { id: "week", label: "未來一周", key: keys.week },
+      { id: "month", label: "未來一月", key: keys.month },
+      { id: "year", label: "未來一年", key: keys.year }
+    ];
+
+    const seedProfile = `${profile.gender}|${profile.birthDate}|${profile.birthTime}|${profile.birthCity}|${sun.name}`;
+    const byPeriod = {};
+
+    periods.forEach(p => {
+      const pSeed = `${seedProfile}|${p.id}|${p.key}`;
+      const items = cats.map(c => buildReadingItem(pSeed, c, p.label));
+      const color = LUCKY_COLORS[Math.floor(seededFloat(pSeed + "|c") * LUCKY_COLORS.length)];
+      const num = Math.floor(seededFloat(pSeed + "|n") * 9) + 1;
+      const dir = LUCKY_DIRS[Math.floor(seededFloat(pSeed + "|d") * LUCKY_DIRS.length)];
+      byPeriod[p.id] = { label: p.label, items, lucky: { color, num, dir } };
+    });
+
+    return {
+      mode: "personal",
+      generatedAt: keys.display,
+      profile,
+      sun,
+      rising,
+      cats,
+      periods,
+      byPeriod
+    };
+  }
+
+  function generateAllTwelve(cats, keys) {
+    const periods = [
+      { id: "week", label: "未來一周", key: keys.week },
+      { id: "month", label: "未來一月", key: keys.month },
+      { id: "year", label: "未來一年", key: keys.year }
+    ];
+
+    const byPeriod = {};
+    periods.forEach(p => {
+      const signs = ZODIAC.map(z => {
+        const zSeed = `ALL12|${z.name}|${p.id}|${p.key}`;
+        const items = cats.map(c => buildReadingItem(zSeed, c, p.label));
+        const avg = Math.round(items.reduce((a, b) => a + b.score, 0) / items.length);
+        const color = LUCKY_COLORS[Math.floor(seededFloat(zSeed + "|c") * LUCKY_COLORS.length)];
+        return { zodiac: z, avg, color, items };
+      });
+      byPeriod[p.id] = { label: p.label, signs };
+    });
+
+    return {
+      mode: "all12",
+      generatedAt: keys.display,
+      cats,
+      periods,
+      byPeriod
+    };
+  }
+
+  function renderResult() {
+    if (!currentData) return;
+    $("resultSection").classList.remove("hidden");
+    $("todayLabel").textContent = `基準日：${currentData.generatedAt}`;
+
+    // Show native share button if inside Android app
+    if (window.StarcastAndroid) {
+      $("btnSharePdf").classList.remove("hidden");
+    }
+
+    // Tabs
+    const tabsEl = $("periodTabs");
+    tabsEl.innerHTML = "";
+    currentData.periods.forEach(p => {
+      const btn = document.createElement("div");
+      btn.className = "tab" + (p.id === activePeriod ? " active" : "");
+      btn.textContent = p.label;
+      btn.onclick = () => { activePeriod = p.id; renderResult(); };
+      tabsEl.appendChild(btn);
+    });
+
+    const out = $("readingOutput");
+    out.innerHTML = "";
+
+    if (currentData.mode === "personal") {
+      $("resultTitle").textContent = "個人專屬運程";
+      $("elementFilter").classList.add("hidden");
+      const banner = $("profileBanner");
+      banner.classList.remove("hidden");
+      const rTxt = currentData.rising
+        ? `近似上升：${currentData.rising.sym} ${currentData.rising.name}`
+        : "未填出生時間（僅以太陽星座推算）";
+      banner.innerHTML = `
+        <div class="profile-sign">${currentData.sun.sym} ${currentData.sun.name}（${currentData.sun.en}）</div>
+        <div class="profile-meta">
+          <span>元素：${currentData.sun.elem}象</span>
+          <span>守護星：${currentData.sun.ruler}</span>
+          <span>${rTxt}</span>
+          ${currentData.profile.gender ? `<span>性別：${currentData.profile.gender}</span>` : ""}
+          ${currentData.profile.birthCity ? `<span>出生地：${currentData.profile.birthCity}</span>` : ""}
+        </div>
+      `;
+
+      const block = currentData.byPeriod[activePeriod];
+      block.items.forEach(it => {
+        const div = document.createElement("div");
+        div.className = "reading-card";
+        div.innerHTML = `
+          <div class="reading-head">
+            <span class="reading-cat">${it.cat}運程</span>
+            <span class="score-badge">${it.score} 分</span>
+          </div>
+          <div class="score-bar"><div class="score-fill" style="width:${it.score}%"></div></div>
+          <p class="reading-text">${it.text}</p>
+        `;
+        out.appendChild(div);
+      });
+
+      const lucky = document.createElement("div");
+      lucky.className = "lucky-grid";
+      lucky.innerHTML = `
+        <div class="lucky-box"><div class="lucky-label">幸運顏色</div><div class="lucky-val">${block.lucky.color}</div></div>
+        <div class="lucky-box"><div class="lucky-label">幸運數字</div><div class="lucky-val">${block.lucky.num}</div></div>
+        <div class="lucky-box"><div class="lucky-label">幸運方位</div><div class="lucky-val">${block.lucky.dir}</div></div>
+      `;
+      out.appendChild(lucky);
+    } else {
+      $("resultTitle").textContent = "十二星座運程總覽";
+      $("profileBanner").classList.add("hidden");
+      $("elementFilter").classList.remove("hidden");
+
+      const block = currentData.byPeriod[activePeriod];
+      const grid = document.createElement("div");
+      grid.className = "zodiac-grid";
+
+      block.signs
+        .filter(s => activeElem === "全部" || s.zodiac.elem === activeElem)
+        .forEach(s => {
+          const card = document.createElement("div");
+          card.className = "zodiac-card";
+          const itemsHtml = s.items.map(it =>
+            `<div style="margin-top:8px;">
+              <div style="font-size:12px;color:var(--gold);font-weight:700;">${it.cat}（${it.score}分）</div>
+              <div style="font-size:13px;color:#dde3f3;">${it.text}</div>
+            </div>`
+          ).join("");
+          card.innerHTML = `
+            <div class="zodiac-head">
+              <span class="zodiac-name">${s.zodiac.sym} ${s.zodiac.name}</span>
+              <span class="elem-tag elem-${s.zodiac.elem}">${s.zodiac.elem}象 · 綜合 ${s.avg}分</span>
+            </div>
+            <div style="font-size:11px;color:var(--muted);">守護星：${s.zodiac.ruler} ｜ 幸運色：${s.color}</div>
+            ${itemsHtml}
+          `;
+          grid.appendChild(card);
+        });
+      out.appendChild(grid);
+    }
+  }
+
+  // ===== Pure Offline Canvas Renderer (Zero External Libraries) =====
+  function wrapCJKText(ctx, text, maxWidth) {
+    const lines = [];
+    let line = "";
+    for (let i = 0; i < text.length; i++) {
+      const ch = text[i];
+      if (ch === "\n") {
+        lines.push(line);
+        line = "";
+        continue;
+      }
+      const test = line + ch;
+      if (ctx.measureText(test).width > maxWidth && line.length > 0) {
+        lines.push(line);
+        line = ch;
+      } else {
+        line = test;
+      }
+    }
+    if (line) lines.push(line);
+    return lines;
+  }
+
+  function buildReportSections(scope) {
+    const periodIds = scope === "all"
+      ? currentData.periods.map(p => p.id)
+      : [activePeriod];
+
+    const sections = [];
+    periodIds.forEach(pid => {
+      const block = currentData.byPeriod[pid];
+      if (currentData.mode === "personal") {
+        const rows = block.items.map(it => ({
+          title: `${it.cat}運程（${it.score} 分）`,
+          body: it.text
+        }));
+        rows.push({
+          title: "幸運指南",
+          body: `幸運色：${block.lucky.color}   ｜   幸運數字：${block.lucky.num}   ｜   幸運方位：${block.lucky.dir}`
+        });
+        sections.push({ heading: block.label, rows });
+      } else {
+        const filtered = block.signs.filter(s => activeElem === "全部" || s.zodiac.elem === activeElem);
+        const rows = filtered.map(s => ({
+          title: `${s.zodiac.sym} ${s.zodiac.name}（${s.zodiac.elem}象 · 綜合 ${s.avg} 分 · 幸運色：${s.color}）`,
+          body: s.items.map(it => `【${it.cat} ${it.score}分】${it.text}`).join("\n")
+        }));
+        sections.push({ heading: `十二星座 · ${block.label}`, rows });
+      }
+    });
+    return sections;
+  }
+
+  // Render into one or more crisp A4-ratio canvases (1240 x 1754 for PDF, or single tall canvas for JPG)
+  function renderCanvases(scope, paginateForPdf) {
+    const W = 1240;
+    const PAGE_H = 1754;
+    const PAD = 72;
+    const CONTENT_W = W - PAD * 2;
+    const FONT_BASE = '"Noto Sans CJK TC","Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif';
+
+    const sections = buildReportSections(scope);
+
+    // Measure first using a scratch canvas
+    const mCanvas = document.createElement("canvas");
+    const mCtx = mCanvas.getContext("2d");
+
+    const drawOps = [];
+    // Header block height
+    const headerH = 220;
+
+    sections.forEach(sec => {
+      drawOps.push({ type: "section", text: sec.heading, h: 66 });
+      sec.rows.forEach(row => {
+        mCtx.font = `24px ${FONT_BASE}`;
+        const bodyLines = wrapCJKText(mCtx, row.body, CONTENT_W - 44);
+        const boxH = 52 + bodyLines.length * 36 + 22;
+        drawOps.push({ type: "card", title: row.title, lines: bodyLines, h: boxH + 18 });
+      });
+    });
+
+    function createPageCanvas(height) {
+      const c = document.createElement("canvas");
+      c.width = W;
+      c.height = height;
+      const ctx = c.getContext("2d");
+      ctx.fillStyle = "#F8F6F1";
+      ctx.fillRect(0, 0, W, height);
+      return { c, ctx };
+    }
+
+    function drawHeader(ctx, pageNum, totalPages) {
+      ctx.fillStyle = "#0B1021";
+      ctx.fillRect(0, 0, W, headerH);
+      ctx.fillStyle = "#E5C07B";
+      ctx.fillRect(0, headerH - 6, W, 6);
+
+      ctx.fillStyle = "#F6E2B3";
+      ctx.font = `bold 44px ${FONT_BASE}`;
+      ctx.fillText("STARCAST · 星座運程報告", PAD, 84);
+
+      ctx.fillStyle = "#C5D0EA";
+      ctx.font = `24px ${FONT_BASE}`;
+      let sub = `基準日期：${currentData.generatedAt}`;
+      if (currentData.mode === "personal") {
+        sub += `  ｜  ${currentData.sun.sym} ${currentData.sun.name}`;
+        if (currentData.rising) sub += `  ｜  近似上升：${currentData.rising.name}`;
+        if (currentData.profile.gender) sub += `  ｜  ${currentData.profile.gender}`;
+      } else {
+        sub += `  ｜  十二星座總覽（${activeElem}）`;
+      }
+      ctx.fillText(sub, PAD, 134);
+
+      ctx.fillStyle = "#9AA7C7";
+      ctx.font = `20px ${FONT_BASE}`;
+      const rightTxt = totalPages > 1 ? `第 ${pageNum} / ${totalPages} 頁` : "Starcast Offline";
+      ctx.fillText("範疇：" + currentData.cats.join("、"), PAD, 178);
+      const rw = ctx.measureText(rightTxt).width;
+      ctx.fillText(rightTxt, W - PAD - rw, 178);
+    }
+
+    function drawOp(ctx, op, y) {
+      if (op.type === "section") {
+        ctx.fillStyle = "#0B1021";
+        ctx.font = `bold 32px ${FONT_BASE}`;
+        ctx.fillText("◆ " + op.text, PAD, y + 42);
+        ctx.fillStyle = "#D9B36C";
+        ctx.fillRect(PAD, y + 54, 140, 4);
+      } else {
+        const cardH = op.h - 18;
+        ctx.fillStyle = "#FFFFFF";
+        ctx.strokeStyle = "#E3DAC8";
+        ctx.lineWidth = 2;
+        ctx.fillRect(PAD, y, CONTENT_W, cardH);
+        ctx.strokeRect(PAD, y, CONTENT_W, cardH);
+
+        ctx.fillStyle = "#8C621F";
+        ctx.font = `bold 26px ${FONT_BASE}`;
+        ctx.fillText(op.title, PAD + 22, y + 40);
+
+        ctx.fillStyle = "#22283A";
+        ctx.font = `24px ${FONT_BASE}`;
+        let ty = y + 80;
+        op.lines.forEach(line => {
+          ctx.fillText(line, PAD + 22, ty);
+          ty += 36;
+        });
+      }
+    }
+
+    if (!paginateForPdf) {
+      // Single long JPG image
+      let totalH = headerH + 34 + drawOps.reduce((a, b) => a + b.h, 0) + 60;
+      const { c, ctx } = createPageCanvas(totalH);
+      drawHeader(ctx, 1, 1);
+      let y = headerH + 26;
+      drawOps.forEach(op => {
+        drawOp(ctx, op, y);
+        y += op.h;
+      });
+      return [c];
+    }
+
+    // Paginate cleanly into A4 pages for PDF
+    const pagesOps = [[]];
+    let curY = headerH + 26;
+    const maxY = PAGE_H - 60;
+
+    drawOps.forEach(op => {
+      if (curY + op.h > maxY && pagesOps[pagesOps.length - 1].length > 0) {
+        pagesOps.push([]);
+        curY = headerH + 26;
+      }
+      pagesOps[pagesOps.length - 1].push(op);
+      curY += op.h;
+    });
+
+    return pagesOps.map((ops, idx) => {
+      const { c, ctx } = createPageCanvas(PAGE_H);
+      drawHeader(ctx, idx + 1, pagesOps.length);
+      let y = headerH + 26;
+      ops.forEach(op => {
+        drawOp(ctx, op, y);
+        y += op.h;
+      });
+      return c;
+    });
+  }
+
+  // ===== Pure Vanilla JS Multi-Page JPEG -> PDF 1.4 Builder (Zero jsPDF required) =====
+  function buildPdfFromJpegCanvases(canvases) {
+    const encoder = new TextEncoder();
+    const chunks = [];
+    let byteLen = 0;
+
+    function pushStr(s) {
+      const u = encoder.encode(s);
+      chunks.push(u);
+      byteLen += u.length;
+    }
+    function pushBytes(u) {
+      chunks.push(u);
+      byteLen += u.length;
+    }
+
+    function dataUrlToBytes(dataUrl) {
+      const b64 = dataUrl.split(",")[1];
+      const bin = atob(b64);
+      const out = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+      return out;
+    }
+
+    const pageCount = canvases.length;
+    // Object layout:
+    // 1: Catalog, 2: Pages
+    // For each page i (0..n-1):
+    //   pageObj = 3 + i*3
+    //   imgObj  = 4 + i*3
+    //   cntObj  = 5 + i*3
+    const offsets = [0]; // 1-indexed
+
+    pushStr("%PDF-1.4\n%\xE2\xE3\xCF\xD3\n");
+
+    // Obj 1: Catalog
+    offsets[1] = byteLen;
+    pushStr("1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n");
+
+    // Obj 2: Pages
+    offsets[2] = byteLen;
+    const kids = [];
+    for (let i = 0; i < pageCount; i++) kids.push(`${3 + i * 3} 0 R`);
+    pushStr(`2 0 obj\n<< /Type /Pages /Kids [${kids.join(" ")}] /Count ${pageCount} >>\nendobj\n`);
+
+    // A4 points: 595.28 x 841.89
+    const pw = 595.28;
+    const ph = 841.89;
+
+    for (let i = 0; i < pageCount; i++) {
+      const c = canvases[i];
+      const jpgBytes = dataUrlToBytes(c.toDataURL("image/jpeg", 0.90));
+      const pageObj = 3 + i * 3;
+      const imgObj = 4 + i * 3;
+      const cntObj = 5 + i * 3;
+
+      // Page object
+      offsets[pageObj] = byteLen;
+      pushStr(
+        `${pageObj} 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pw} ${ph}] ` +
+        `/Resources << /XObject << /Im0 ${imgObj} 0 R >> >> /Contents ${cntObj} 0 R >>\nendobj\n`
+      );
+
+      // Image XObject
+      offsets[imgObj] = byteLen;
+      pushStr(
+        `${imgObj} 0 obj\n<< /Type /XObject /Subtype /Image /Width ${c.width} /Height ${c.height} ` +
+        `/ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpgBytes.length} >>\nstream\n`
+      );
+      pushBytes(jpgBytes);
+      pushStr("\nendstream\nendobj\n");
+
+      // Content stream
+      const content = `q\n${pw} 0 0 ${ph} 0 0 cm\n/Im0 Do\nQ\n`;
+      offsets[cntObj] = byteLen;
+      pushStr(`${cntObj} 0 obj\n<< /Length ${content.length} >>\nstream\n${content}endstream\nendobj\n`);
+    }
+
+    const totalObjs = 2 + pageCount * 3;
+    const xrefPos = byteLen;
+    pushStr(`xref\n0 ${totalObjs + 1}\n`);
+    pushStr("0000000000 65535 f \n");
+    for (let i = 1; i <= totalObjs; i++) {
+      pushStr(String(offsets[i]).padStart(10, "0") + " 00000 n \n");
+    }
+    pushStr(`trailer\n<< /Size ${totalObjs + 1} /Root 1 0 R >>\nstartxref\n${xrefPos}\n%%EOF`);
+
+    const merged = new Uint8Array(byteLen);
+    let pos = 0;
+    for (const ch of chunks) {
+      merged.set(ch, pos);
+      pos += ch.length;
+    }
+    return merged;
+  }
+
+  function bytesToBase64(bytes) {
+    let bin = "";
+    const step = 0x8000;
+    for (let i = 0; i < bytes.length; i += step) {
+      bin += String.fromCharCode.apply(null, bytes.subarray(i, i + step));
+    }
+    return btoa(bin);
+  }
+
+  function deliverFile(base64Data, fileName, mimeType, shareOnly) {
+    if (window.StarcastAndroid) {
+      if (shareOnly) {
+        window.StarcastAndroid.shareFile(base64Data, fileName, mimeType);
+      } else {
+        window.StarcastAndroid.saveFile(base64Data, fileName, mimeType);
+      }
+      return;
+    }
+    // Browser fallback
+    const bin = atob(base64Data);
+    const arr = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+    const blob = new Blob([arr], { type: mimeType });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = fileName;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1500);
+    showToast(`已下載：${fileName}`);
+  }
+
+  function exportReport(format, scope, shareOnly = false) {
+    if (!currentData) return;
+    showToast("正在本機生成報告...");
+    setTimeout(() => {
+      const stamp = currentData.generatedAt.replace(/-/g, "");
+      const tag = scope === "all" ? "full" : activePeriod;
+      const prefix = currentData.mode === "personal" ? currentData.sun.en : "All12";
+
+      if (format === "jpg") {
+        const canvases = renderCanvases(scope, false);
+        const dataUrl = canvases[0].toDataURL("image/jpeg", 0.92);
+        const b64 = dataUrl.split(",")[1];
+        deliverFile(b64, `Starcast_${prefix}_${tag}_${stamp}.jpg`, "image/jpeg", shareOnly);
+      } else {
+        const canvases = renderCanvases(scope, true);
+        const pdfBytes = buildPdfFromJpegCanvases(canvases);
+        const b64 = bytesToBase64(pdfBytes);
+        deliverFile(b64, `Starcast_${prefix}_${tag}_${stamp}.pdf`, "application/pdf", shareOnly);
+      }
+    }, 60);
+  }
+
+  // ===== Event Bindings =====
+  document.querySelectorAll("#cityPresets .chip").forEach(chip => {
+    chip.onclick = () => { $("birthCity").value = chip.dataset.city; };
+  });
+
+  document.querySelectorAll("#catChips .chip").forEach(chip => {
+    chip.onclick = () => chip.classList.toggle("active");
+  });
+
+  document.querySelectorAll("#elementFilter .chip").forEach(chip => {
+    chip.onclick = () => {
+      document.querySelectorAll("#elementFilter .chip").forEach(c => c.classList.remove("active"));
+      chip.classList.add("active");
+      activeElem = chip.dataset.elem;
+      renderResult();
+    };
+  });
+
+  function runCast() {
+    const profile = {
+      gender: $("gender").value,
+      birthDate: $("birthDate").value,
+      birthTime: $("birthTime").value,
+      birthCity: $("birthCity").value.trim()
+    };
+    const cats = getSelectedCategories();
+    const keys = getDateKeys();
+
+    try {
+      localStorage.setItem("starcast_profile_v1", JSON.stringify({ profile, cats }));
+    } catch (_) {}
+
+    if (profile.birthDate) {
+      currentData = generatePersonal(profile, cats, keys);
+      activePeriod = "today";
+    } else {
+      currentData = generateAllTwelve(cats, keys);
+      activePeriod = "week";
+      activeElem = "全部";
+    }
+    renderResult();
+    $("resultSection").scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  $("btnCast").onclick = runCast;
+
+  $("btnClear").onclick = () => {
+    $("gender").value = "";
+    $("birthDate").value = "";
+    $("birthTime").value = "";
+    $("birthCity").value = "";
+    document.querySelectorAll("#catChips .chip").forEach(c => c.classList.remove("active"));
+    runCast();
+  };
+
+  $("btnJpgCurrent").onclick = () => exportReport("jpg", "current");
+  $("btnJpgAll").onclick = () => exportReport("jpg", "all");
+  $("btnPdfCurrent").onclick = () => exportReport("pdf", "current");
+  $("btnPdfAll").onclick = () => exportReport("pdf", "all");
+  $("btnSharePdf").onclick = () => exportReport("pdf", "all", true);
+
+  // Restore saved profile on startup
+  try {
+    const saved = JSON.parse(localStorage.getItem("starcast_profile_v1") || "null");
+    if (saved && saved.profile) {
+      $("gender").value = saved.profile.gender || "";
+      $("birthDate").value = saved.profile.birthDate || "";
+      $("birthTime").value = saved.profile.birthTime || "";
+      $("birthCity").value = saved.profile.birthCity || "";
+    }
+  } catch (_) {}
+})();
+</script>
+</body>
+</html>
